@@ -1,0 +1,552 @@
+{
+ "active": false,
+ "connections": {
+  "Schedule Trigger": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Load Products",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Check Prices": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Load Products",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Load Products": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Fetch Competitor Page",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Price Board": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Read Snapshot",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Read Snapshot": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Respond \u2014 Price Board",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Fetch Competitor Page": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Extract Price",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Extract Price": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Compare",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Compare": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "IF Price Changed?",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "IF Price Changed?": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Recommend Action",
+      "type": "main"
+     }
+    ],
+    [
+     {
+      "index": 0,
+      "node": "HOLD \u2014 No Change",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Recommend Action": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Parse Recommendation",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Parse Recommendation": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Merge",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "HOLD \u2014 No Change": {
+   "main": [
+    [
+     {
+      "index": 1,
+      "node": "Merge",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Merge": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Build Report",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Build Report": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Route Report",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Route Report": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Respond \u2014 Price Report",
+      "type": "main"
+     }
+    ],
+    []
+   ]
+  },
+  "Groq Chat Model": {
+   "ai_languageModel": [
+    [
+     {
+      "index": 0,
+      "node": "Recommend Action",
+      "type": "ai_languageModel"
+     }
+    ]
+   ]
+  }
+ },
+ "name": "AI Competitor Price Watcher",
+ "nodes": [
+  {
+   "id": "9925811c-9f46-471f-8d05-471f4ea6ad7c",
+   "name": "README Note",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "color": 4,
+    "content": "## AI Competitor Price Watcher (demo shop, 4 products)\nA shop gives a product URL + its own price + a price floor. The workflow fetches the LIVE competitor page, extracts the current price/stock, compares it with the last-known price and the floor, and AI recommends MATCH / HOLD / CUT with a margin guard \u2014 never below the floor. Output: a dated price-action report (HTML). Daily 09:00 schedule run; POST /price-check runs a check on demand; GET /price-board serves the latest stored report. Demo watchlist = public demo-store APIs (dummyjson / fakestoreapi), NOT real retailer storefronts. No email/sheet step (no Google APIs on this VM). Nobody is messaged.",
+    "height": 300,
+    "width": 460
+   }
+  },
+  {
+   "id": "48eea66e-eea0-4fa7-ae51-bc00031db886",
+   "name": "Schedule Trigger",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    320
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "days",
+       "daysInterval": 1,
+       "triggerAtHour": 9,
+       "triggerAtMinute": 0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "64ca4c5a-aa33-4f7a-af91-3bb69e8245c7",
+   "name": "Load Products",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    260,
+    320
+   ],
+   "parameters": {
+    "jsCode": "const STATIC = [\n  {name: 'Essence Mascara Lash Princess', url: 'https://dummyjson.com/products/1', ownPrice: 9.99, floor: 8.00, lastKnownPrice: 9.99, lastKnownStock: 99},\n  {name: 'Red Nail Polish', url: 'https://dummyjson.com/products/5', ownPrice: 8.99, floor: 7.00, lastKnownPrice: 8.99, lastKnownStock: 79},\n  {name: 'Fjallraven Backpack', url: 'https://fakestoreapi.com/products/1', ownPrice: 109.95, floor: 89.00, lastKnownPrice: 109.95, lastKnownStock: null},\n  {name: 'Mens Casual T-Shirt', url: 'https://fakestoreapi.com/products/2', ownPrice: 22.30, floor: 18.00, lastKnownPrice: 22.30, lastKnownStock: null}\n];\nconst body = $json.body || {};\nconst list = (body.products && body.products.length) ? body.products : STATIC;\nconst trigger = (body.products && body.products.length) ? 'webhook' : 'schedule';\nconst today = new Date().toISOString().slice(0, 10);\nreturn list.map(p => ({json: {\n  name: p.name || p.url, url: p.url,\n  ownPrice: Number(p.ownPrice), floor: Number(p.floor),\n  lastKnownPrice: Number(p.lastKnownPrice),\n  lastKnownStock: (p.lastKnownStock === null || p.lastKnownStock === undefined) ? null : Number(p.lastKnownStock),\n  trigger, today\n}}));"
+   }
+  },
+  {
+   "id": "f0fd635c-be7c-4192-ac7f-074fa13915a1",
+   "name": "Check Prices",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    480
+   ],
+   "notes": "POST a check here (JSON): {products: [{name, url, ownPrice, floor, lastKnownPrice, lastKnownStock}]}. Omit products for the static watchlist.",
+   "parameters": {
+    "httpMethod": "POST",
+    "options": {},
+    "path": "price-check",
+    "responseMode": "responseNode"
+   },
+   "webhookId": "8475086a-eda4-419f-befb-5f687809d86d"
+  },
+  {
+   "id": "01b31809-e634-4021-97f8-0e83fc496b62",
+   "name": "Price Board",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    640
+   ],
+   "notes": "GET the latest stored price-action report (no AI call on read).",
+   "parameters": {
+    "httpMethod": "GET",
+    "options": {},
+    "path": "price-board",
+    "responseMode": "responseNode"
+   },
+   "webhookId": "fc2adfef-7d2a-4f6c-ad10-4347792bd2c9"
+  },
+  {
+   "id": "1cd3a5b3-bcea-436c-82a3-e86504edc689",
+   "name": "Read Snapshot",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    260,
+    640
+   ],
+   "parameters": {
+    "jsCode": "const s = $getWorkflowStaticData('global');\nconst report = s.latestReport || null;\nif (!report) {\n  return [{json: {html: '<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Competitor Price Watch</title></head><body style=\"font-family:Arial,sans-serif;margin:32px\"><h1>AI Competitor Price Watcher</h1><p>No price report yet &mdash; the daily check has not run. Run a check first (POST /price-check) or wait for the 09:00 daily run.</p></body></html>', hasReport: false}}];\n}\nreturn [{json: {html: report.html, hasReport: true}}];"
+   }
+  },
+  {
+   "id": "892e71a4-073b-4ab5-9ab4-3f02ce2b29a1",
+   "name": "Respond \u2014 Price Board",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    520,
+    640
+   ],
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "={{ $json.html }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Content-Type",
+        "value": "text/html; charset=utf-8"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "f1f2ac8c-edb0-4975-a34d-6932a8149a5c",
+   "name": "Fetch Competitor Page",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    520,
+    320
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $json.url }}",
+    "options": {
+     "timeout": 15000
+    }
+   }
+  },
+  {
+   "id": "0995fab1-70a9-4994-b35d-bcad864c29c1",
+   "name": "Extract Price",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    780,
+    320
+   ],
+   "parameters": {
+    "jsCode": "// Pair each fetched page with its watchlist product by INDEX:\n// the HTTP Request node returns items in input order (Promise.all order).\nconst products = $('Load Products').all().map(x => x.json);\nconst fetched = $input.all().map(x => x.json);\nif (products.length !== fetched.length) throw new Error('Fetch/product count mismatch: ' + fetched.length + ' fetched for ' + products.length + ' products');\nreturn fetched.map((f, i) => {\n  const p = products[i];\n  const price = (typeof f.price === 'number') ? f.price : Number(f.price);\n  if (!isFinite(price)) throw new Error('No numeric price in fetch response for ' + p.url);\n  const stock = (f.stock === undefined || f.stock === null) ? null : Number(f.stock);\n  const availability = f.availabilityStatus || (stock === null ? 'Unknown' : (stock > 0 ? 'In Stock' : 'Out of Stock'));\n  const name = f.title || p.name;\n  return {json: {\n    name, url: p.url,\n    ownPrice: p.ownPrice, floor: p.floor,\n    lastKnownPrice: p.lastKnownPrice, lastKnownStock: p.lastKnownStock,\n    trigger: p.trigger, today: p.today,\n    competitorPrice: price, competitorStock: stock, availability\n  }};\n});"
+   }
+  },
+  {
+   "id": "94d9a110-a0c3-4505-87e6-44408287b6b4",
+   "name": "Compare",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1040,
+    320
+   ],
+   "parameters": {
+    "jsCode": "const p = $json;\nconst changePct = p.lastKnownPrice ? Math.round(((p.competitorPrice - p.lastKnownPrice) / p.lastKnownPrice) * 10000) / 100 : 0;\nconst priceChanged = Math.abs(changePct) > 0.01;\nconst inStockNow = p.competitorStock === null ? true : p.competitorStock > 0;\nconst wasInStock = p.lastKnownStock === null ? true : p.lastKnownStock > 0;\nconst stockChanged = inStockNow !== wasInStock;\nconst outOfStock = !inStockNow;\nconst belowFloor = p.competitorPrice < p.floor;\nconst changed = priceChanged || stockChanged;\nreturn {json: {...p,\n  changePct, gapToOwn: Math.round((p.ownPrice - p.competitorPrice) * 100) / 100,\n  belowFloor, priceChanged, stockChanged, changed, outOfStock, inStock: inStockNow\n}};",
+    "mode": "runOnceForEachItem"
+   }
+  },
+  {
+   "id": "8338b872-6133-4dd7-b849-940f5ef4d069",
+   "name": "IF Price Changed?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1300,
+    320
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "71d57f22-1020-471e-b10b-7231c1d77a7f",
+       "leftValue": "={{ $json.changed }}",
+       "rightValue": true,
+       "operator": {
+        "type": "boolean",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": false,
+    "options": {}
+   }
+  },
+  {
+   "id": "fe3beb96-283d-4368-bb1d-5639055f2364",
+   "name": "Recommend Action",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3.1,
+   "position": [
+    1560,
+    160
+   ],
+   "parameters": {
+    "promptType": "define",
+    "text": "={{ '<context>You are a pricing analyst for a small shop. Recommend ONE price action for this product.</context>' + '<task>Recommend MATCH, HOLD, CUT or WATCH as JSON.</task>' + '<input>Product: ' + $json.name + '. Your price: $' + $json.ownPrice + '. Price floor (never go below): $' + $json.floor + '. Competitor price now: $' + $json.competitorPrice + ' (was $' + $json.lastKnownPrice + ', change ' + $json.changePct + '%). Competitor stock: ' + $json.competitorStock + ' (' + $json.availability + '). Below floor: ' + $json.belowFloor + '. Out of stock: ' + $json.outOfStock + '.</input>' + '<format>Return ONLY this JSON, no other text: {\"action\": \"MATCH\", \"recommendedPrice\": 9.99, \"reason\": \"one sentence\"}.</format>' + '<rules>MATCH means set your price to the competitor price (only when it is above your floor). CUT means go below the competitor price but NEVER below the floor. HOLD means keep your price. If the competitor is out of stock, action is WATCH with recommendedPrice = your own price. If the competitor price is below your floor, action is HOLD with recommendedPrice = your own price and the reason must say the floor blocks a match. If the competitor raised its price above yours, action is HOLD and the reason must note the headroom. recommendedPrice must be a number with 2 decimals. Never recommend a price below the floor. Never invent a price.</rules>' }}",
+    "options": {
+     "systemMessage": "You are a pricing analyst for a small shop. Return ONLY the JSON object in the requested format \u2014 no other text, no markdown. Never recommend a price below the floor."
+    }
+   }
+  },
+  {
+   "id": "78e2923c-3db2-49fa-854d-ff35e1571141",
+   "name": "Groq Chat Model",
+   "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+   "typeVersion": 1,
+   "position": [
+    1820,
+    80
+   ],
+   "parameters": {
+    "model": "openai/gpt-oss-120b",
+    "options": {
+     "temperature": 0.3,
+     "maxTokensToSample": 8000
+    }
+   },
+   "credentials": {
+    "groqApi": {
+     "id": "7JX1ltl0qs1xrSEY",
+     "name": "Groq account"
+    }
+   }
+  },
+  {
+   "id": "4ee67989-9384-40aa-9c64-800d21ba66e4",
+   "name": "Parse Recommendation",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1820,
+    160
+   ],
+   "parameters": {
+    "jsCode": "// The AI Agent outputs {output: '<json>'} only \u2014 recover the product via paired item.\nconst product = $('Compare').item.json;\nconst raw = $json.output;\nlet rec = null;\nlet text = '';\nif (raw && typeof raw === 'object') { rec = raw; text = JSON.stringify(raw); }\nelse if (typeof raw === 'string') {\n  text = raw.trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '').trim();\n  try { rec = JSON.parse(text); }\n  catch (e) {\n    const m = text.match(/\\{[\\s\\S]*\\}/);\n    if (m) { try { rec = JSON.parse(m[0]); } catch (e2) { rec = null; } }\n  }\n}\nconst validActions = ['MATCH', 'HOLD', 'CUT', 'WATCH'];\nlet action = (rec && validActions.includes(rec.action)) ? rec.action : 'HOLD';\nlet price = (rec && typeof rec.recommendedPrice === 'number' && isFinite(rec.recommendedPrice)) ? rec.recommendedPrice : product.ownPrice;\n// DETERMINISTIC margin guard \u2014 the floor is enforced in code, not just in the prompt.\nif (price < product.floor) price = product.floor;\nif (product.outOfStock) { action = 'WATCH'; price = product.ownPrice; }\nif (product.belowFloor) { action = 'HOLD'; price = product.ownPrice; }\nconst reason = (rec && rec.reason) ? String(rec.reason) : 'AI output unparseable \u2014 held at own price.';\nreturn {json: {...product, action, recommendedPrice: Math.round(price * 100) / 100, reason, aiRaw: text}};",
+    "mode": "runOnceForEachItem"
+   }
+  },
+  {
+   "id": "91a8b7f0-4c38-40c8-bbce-b18bed2516be",
+   "name": "HOLD \u2014 No Change",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1560,
+    480
+   ],
+   "parameters": {
+    "jsCode": "return {json: {...$json,\n  action: 'HOLD', recommendedPrice: $json.ownPrice,\n  reason: $json.outOfStock\n    ? 'Still out of stock at the competitor \u2014 watch, do not chase a price that is not buyable.'\n    : 'No price change since the last check \u2014 hold, no false alarm.'\n}};",
+    "mode": "runOnceForEachItem"
+   }
+  },
+  {
+   "id": "8eabfc0a-b586-45ce-be6f-214053800668",
+   "name": "Merge",
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 3,
+   "position": [
+    2080,
+    320
+   ],
+   "parameters": {
+    "mode": "append",
+    "numberInputs": 2,
+    "options": {}
+   }
+  },
+  {
+   "id": "29949346-6805-4fee-8416-bfc31e0590bd",
+   "name": "Build Report",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2340,
+    320
+   ],
+   "parameters": {
+    "jsCode": "const items = $input.all().map(x => x.json);\nconst today = (items[0] && items[0].today) || new Date().toISOString().slice(0, 10);\nconst trigger = (items[0] && items[0].trigger) || 'schedule';\nitems.sort((a, b) => (a.name || '').localeCompare(b.name || ''));\nconst rows = items.map(it => {\n  const showPrice = (it.action === 'MATCH' || it.action === 'CUT') ? ' @ $' + it.recommendedPrice.toFixed(2) : '';\n  return '<tr><td>' + it.name + '</td><td>$' + it.competitorPrice.toFixed(2) + '</td><td>' + (it.changePct > 0 ? '+' : '') + it.changePct + '%</td><td>$' + it.ownPrice.toFixed(2) + '</td><td>$' + it.floor.toFixed(2) + '</td><td><b>' + it.action + '</b>' + showPrice + '</td><td>' + it.reason + '</td></tr>';\n}).join('');\nconst counts = {};\nitems.forEach(it => { counts[it.action] = (counts[it.action] || 0) + 1; });\nconst summary = Object.entries(counts).map(([a, c]) => c + ' ' + a).join(', ');\nconst html = '<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Competitor Price Watch \u2014 ' + today + '</title><style>body{font-family:Arial,sans-serif;margin:32px;color:#222}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:8px;text-align:left}th{background:#f2f2f2}</style></head><body><h1>Competitor Price Watch \u2014 ' + today + '</h1><p>' + items.length + ' products checked. ' + summary + '.</p><table><tr><th>Product</th><th>Competitor</th><th>Change</th><th>Your price</th><th>Floor</th><th>Action</th><th>Why</th></tr>' + rows + '</table><p>Demo watchlist: public demo-store APIs (dummyjson / fakestoreapi), not real retailer storefronts. Prices fetched live at check time.</p></body></html>';\nconst reportItems = items.map(it => ({name: it.name, url: it.url, competitorPrice: it.competitorPrice, changePct: it.changePct, ownPrice: it.ownPrice, floor: it.floor, action: it.action, recommendedPrice: it.recommendedPrice, reason: it.reason}));\nconst s = $getWorkflowStaticData('global');\ns.latestReport = {html, generatedAt: today, items: reportItems};\nreturn [{json: {html, report: {generatedAt: today, items: reportItems}, trigger, today}}];"
+   }
+  },
+  {
+   "id": "2e94a933-78f1-43ab-ade6-beec1a082daa",
+   "name": "Route Report",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    2600,
+    320
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "10fe1ac1-d275-47ac-930b-31f4f24e604b",
+       "leftValue": "={{ $json.trigger }}",
+       "rightValue": "webhook",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": false,
+    "options": {}
+   }
+  },
+  {
+   "id": "7ab15b0c-3280-47e6-81b2-6e28f1bf2985",
+   "name": "Respond \u2014 Price Report",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    2860,
+    160
+   ],
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "={{ $json.html }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Content-Type",
+        "value": "text/html; charset=utf-8"
+       }
+      ]
+     }
+    }
+   }
+  }
+ ],
+ "pinData": {},
+ "settings": {
+  "executionOrder": "v1"
+ }
+}
